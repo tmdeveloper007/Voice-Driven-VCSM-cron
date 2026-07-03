@@ -1,0 +1,42 @@
+name: Auto PR Cron
+
+on:
+  schedule:
+    - cron: '0 14 * * *'   # 14:00 UTC = 19:30 IST — clear of all other crons
+  workflow_dispatch:
+
+jobs:
+  auto-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: tmdeveloper007/Voice-Driven-Virtual-Customer-Success-Manager
+          token: ${{ secrets.GH_TOKEN }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Sync fork with upstream
+        run: |
+          git remote add upstream https://github.com/ArpitaVerma16/Voice-Driven-Virtual-Customer-Success-Manager.git
+          git fetch upstream main
+          git checkout main
+          git reset --hard upstream/main
+          git push origin main --force
+
+      - name: Run orchestrator
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: python3 orchestrate.py
+        working-directory: /workspace/Voice-Driven-VCSM
+
+      - name: Report
+        if: always()
+        run: |
+          echo "Cron run completed at $(date -u)"
+          echo "Check upstream PRs: https://github.com/ArpitaVerma16/Voice-Driven-Virtual-Customer-Success-Manager/pulls?q=is%3Apr+author%3Atmdeveloper007"
